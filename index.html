@@ -94,6 +94,21 @@ nav.tabs svg{width:26px;height:26px}
 .steps li{counter-increment:st;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .steps li::before{content:counter(st);width:40px;height:40px;border-radius:50%;background:var(--leaf);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:20px}
 .ios-ico{display:inline-flex;vertical-align:middle;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px;margin:0 2px}
+html[data-size=l] .wrap,html[data-size=l] .sheet>div{zoom:1.12}
+html[data-size=xl] .wrap,html[data-size=xl] .sheet>div{zoom:1.25}
+.lead{font-size:20px;margin:0 0 14px}
+.refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.refs figure{margin:0}
+.refs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:var(--sage)}
+.refs figcaption{font-size:13px;color:var(--soft);line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.cand-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:6px}
+.wx{list-style:none;margin:0;padding:0}
+.wx li{padding:12px 14px;border-radius:14px;margin:8px 0;background:var(--sage)}
+.wx li.warn{background:var(--warnbg);color:var(--warn);font-weight:700}
+.note{white-space:pre-wrap;background:var(--sage);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:16px}
+.field{display:block;font-weight:700;margin:14px 0 6px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw;z-index:20;display:none}
+#toast.on{display:block}
 footer{font-size:14px;color:var(--soft);margin-top:28px}
 footer a{color:var(--soft)}
 a{color:var(--leaf2)}
@@ -122,7 +137,9 @@ a{color:var(--leaf2)}
     </svg>
   </div>
 
+  <div id="wxAlert"></div>
   <input id="file" type="file" accept="image/*" multiple class="hidden">
+  <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
   <button class="btn big" id="snap">
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
     <span id="snapLabel">Take or choose a photo</span>
@@ -144,6 +161,7 @@ a{color:var(--leaf2)}
       <button class="btn sec" id="addMore">Add another photo</button>
       <button class="btn gold" id="go">Identify and check health</button>
     </div>
+    <p class="muted" id="quota" style="margin:10px 0 0"></p>
   </div>
 
   <div id="out"></div>
@@ -168,19 +186,11 @@ a{color:var(--leaf2)}
 <!-- ================= MY PLANTS ================= -->
 <section class="view" id="v-plants">
   <h1>My plants</h1>
-  <p class="muted">Tap “Watered” after watering and it will remind you when the next drink is due. Outdoor plants only get reminders from May to September, when pots dry out.</p>
+  <p class="muted">Tap “Watered today” after watering and the app works out when to check it next. Garden plants only get reminders from May to September, when pots dry out fastest.</p>
   <div class="seg" id="plantFilter"><button data-f="all" class="on">All</button><button data-f="in">Indoors</button><button data-f="out">Garden</button></div>
   <div id="plantList"></div>
-  <details>
-    <summary>Back up or move my list</summary>
-    <div>
-      <p class="muted">Your list is kept on this phone only. Copy it somewhere safe (a note or a text to yourself) and paste it back here if you change phones.</p>
-      <div class="row"><button class="btn sec small" id="copyBackup">Copy my list</button></div>
-      <p style="margin-top:12px"><textarea id="restoreBox" rows="3" placeholder="Paste a backup here" aria-label="Backup to restore"></textarea></p>
-      <button class="btn sec small" id="restore">Restore from backup</button>
-      <p class="muted" id="backupMsg"></p>
-    </div>
-  </details>
+  <p class="muted" id="backupNag"></p>
+  <button class="btn sec" data-settings>Settings and backup</button>
 </section>
 
 <!-- ================= PROBLEMS ================= -->
@@ -198,13 +208,14 @@ a{color:var(--leaf2)}
     <h2 id="mName"></h2>
     <button class="btn sec small" id="mNext" aria-label="Next month">›</button>
   </div>
+  <div class="card" id="wxCard"><h3>Garden weather</h3><ul class="wx" id="wx"><li>Checking the forecast…</li></ul><p class="muted" style="margin:8px 0 0"><span id="wxPlace"></span> <a href="#" data-settings>Change place</a>. Weather data from <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p></div>
   <div class="card"><h3>In the garden</h3><ul class="list" id="mG"></ul></div>
   <div class="card"><h3>Indoors</h3><ul class="list" id="mI"></ul></div>
-  <p class="muted">Written for a dry, breezy east-coast garden. Adjust for the weather you are actually having.</p>
+  <p class="muted">Written for a dry, breezy east-coast garden. Go by the weather you are actually having.</p>
 </section>
 
 <footer>
-  Plant and disease identification by the Pl@ntNet recognition API, regularly updated and available at <a href="https://my.plantnet.org/">my.plantnet.org</a>. Care advice follows RHS guidance. <a href="#" id="installLink">Add Potting Shed to your home screen</a>. Results are a guide, not a guarantee: never eat any plant, berry or mushroom based on this app.
+  Plant and disease identification by the Pl@ntNet recognition API, regularly updated and available at <a href="https://my.plantnet.org/">my.plantnet.org</a>. Care advice follows RHS guidance. <a href="#" data-settings>Settings and backup</a>. <a href="#" id="installLink">Add Potting Shed to your home screen</a>. Results are a guide, not a guarantee: never eat any plant, berry or mushroom based on this app.
 </footer>
 </div>
 
@@ -216,6 +227,7 @@ a{color:var(--leaf2)}
 </nav>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script src="care-data.js"></script>
 <script>
@@ -228,26 +240,50 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 
 /* ---------- storage ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-let plants=store.get('ps-plants',[]);
-const savePlants=()=>{if(!store.set('ps-plants',plants))alert('Could not save. Your phone may be low on space.')};
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3500)}
+// Plants live in IndexedDB (more room, kept longer on iPhone). A copy without photos stays in localStorage as a safety net.
+const idb=(()=>{let op;const open=()=>op||(op=new Promise((res,rej)=>{try{const r=indexedDB.open('potting-shed',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',mode);const q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{get:k=>tx('readonly',st=>st.get(k)),set:(k,v)=>tx('readwrite',st=>st.put(v,k))}})();
+let plants=[];
+async function loadPlants(){
+  let v=null;try{v=await idb.get('plants')}catch(e){}
+  if(!Array.isArray(v))v=store.get('ps-plants',null)||store.get('ps-plants-lite',[]);
+  plants=Array.isArray(v)?v:[];
+  await savePlants();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+}
+function savePlants(){
+  store.set('ps-plants-lite',plants.map(p=>Object.assign({},p,{thumb:null})));
+  return idb.set('plants',plants).then(()=>{try{localStorage.removeItem('ps-plants')}catch(e){}})
+    .catch(()=>{if(!store.set('ps-plants',plants))toast('Couldn’t save your plant list. The phone may be short of space: delete some old photos or videos, then try again.')});
+}
 
 /* ---------- care lookup ---------- */
-const byGenus={};
+const byGenus={},bySpecies={},SPEC=window.SPECIES||{};
 for(const p of PLANTS){byGenus[p[0].toLowerCase()]=p}
-function careFor(genus,family){
+for(const k in SPEC){bySpecies[k.toLowerCase()]=SPEC[k]}
+const row=p=>({genus:p[0],name:p[1],where:p[2],w:p[3],light:p[4],water:p[5],prune:p[6],tox:p[7]||'',tip:p[8],wi:p[9],exact:true});
+// Most specific first: the exact species (e.g. snake plant, poinsettia), then the genus, then the plant family.
+function careFor(genus,family,species){
+  const sp=(species||'').trim().split(/\s+/).slice(0,2).join(' ').toLowerCase();
+  if(sp&&bySpecies[sp])return row(bySpecies[sp]);
+  if(genus&&bySpecies[genus.toLowerCase()])return row(bySpecies[genus.toLowerCase()]);
   let p=genus&&byGenus[genus.toLowerCase()];
   if(p&&p[1]&&p[1][0]==='=')p=byGenus[p[1].slice(1).toLowerCase()];
-  if(p)return{genus:p[0],name:p[1],where:p[2],w:p[3],light:p[4],water:p[5],prune:p[6],tox:p[7],tip:p[8],exact:true};
+  if(p)return row(p);
   const f=family&&FAMILIES[family];
   if(f)return{genus:genus||'',name:f[0],where:f[1],w:f[2],light:f[3],water:f[4],prune:f[5],tox:f[6],tip:f[7],exact:false};
   return null;
 }
-const TOX={c:'Can irritate cats if chewed.',p:'Toxic to cats and dogs if eaten.',P:'Poisonous to people and pets if eaten.',C:'Deadly to cats, even a little pollen. Keep cats well away.'};
+const TOX={C:'Deadly to cats, even a little pollen or vase water. Keep cats well away.',P:'Poisonous to people and pets if eaten.',p:'Toxic to cats and dogs if eaten.',c:'Can upset cats if chewed.',d:'Toxic to dogs if eaten.',m:'Harmful to people if the wrong part is eaten, or if eaten raw.',s:'The sap or leaves can irritate skin and eyes. Wear gloves.',h:'Dangerous to horses and farm animals.'};
+const toxList=t=>{const k=String(t||'').split(/\s+/).filter(x=>TOX[x]);return Object.keys(TOX).filter(x=>k.includes(x)&&!(x==='p'&&(k.includes('P')))&&!(x==='c'&&(k.includes('p')||k.includes('P')||k.includes('C'))))};
 
 function careHTML(c,label){
-  if(!c)return `<div class="okbox">This plant isn’t in the built-in guide yet. Use the RHS and Google buttons below for care advice.</div>`;
+  if(!c)return `<div class="okbox">This plant isn’t in the built-in guide yet. For care advice, tap “RHS advice” below.</div>`;
   let h='';
-  if(c.tox)h+=`<div class="warnbox">⚠ ${esc(TOX[c.tox])}</div>`;
+  const tl=toxList(c.tox);
+  if(tl.length)h+=`<div class="warnbox">${tl.map(x=>'⚠ '+esc(TOX[x])).join('<br>')}</div>`;
   if(!c.exact)h+=`<p class="muted">General advice for ${esc(c.name.toLowerCase())}s, as this exact plant isn’t in the guide.</p>`;
   const where={in:'Indoors',out:'Garden',both:'Indoors or garden'}[c.where]||'';
   h+=`<dl class="care">
@@ -306,84 +342,110 @@ $('#thumbs').onchange=e=>{const o=e.target.dataset.o;if(o!=null)shots[+o].organ=
 
 /* ---------- Pl@ntNet ---------- */
 function form(){const fd=new FormData();shots.forEach((s,i)=>{fd.append('images',s.blob,'photo'+i+'.jpg');fd.append('organs',s.organ)});return fd}
-async function call(path){
+async function call(path,extra){
   let r;
-  try{r=await fetch(`${API}/${path}${path.includes('?')?'&':'?'}api-key=${KEY}&lang=en&nb-results=3`,{method:'POST',body:form()})}
+  try{r=await fetch(`${API}/${path}?api-key=${KEY}&lang=en&nb-results=3${extra||''}`,{method:'POST',body:form()})}
   catch(e){const err=new Error('net');err.kind='net';throw err}
   if(r.status===404){return{results:[]}}
   if(!r.ok){const err=new Error('http '+r.status);err.kind=r.status===429?'quota':(r.status===401||r.status===403)?'key':'http';throw err}
-  return r.json();
+  const j=await r.json();
+  if(j.remainingIdentificationRequests!=null){store.set('ps-quota',{d:new Date().toISOString().slice(0,10),n:j.remainingIdentificationRequests});showQuota()}
+  return j;
 }
+function quotaLeft(){const q=store.get('ps-quota',null);return q&&q.d===new Date().toISOString().slice(0,10)?q.n:null}
+function showQuota(){const n=quotaLeft();$('#quota').textContent=n==null?'':`${n} free checks left today. Identifying a plant uses 2 each time.`}
 function showErr(msg){$('#out').innerHTML=`<div class="warnbox">${esc(msg)}</div>`}
 const PESTS={diplocarpon:'Rose black spot',podosphaera:'Powdery mildew',erysiphe:'Powdery mildew',sphaerotheca:'Powdery mildew',golovinomyces:'Powdery mildew',botrytis:'Grey mould',phytophthora:'Blight or root rot',peronospora:'Downy mildew',plasmopara:'Downy mildew',puccinia:'Rust',phragmidium:'Rose rust',melampsora:'Rust',aphis:'Aphids (blackfly or greenfly)',myzus:'Aphids (greenfly)',macrosiphum:'Aphids (greenfly)',aphididae:'Aphids',tetranychus:'Red spider mite',otiorhynchus:'Vine weevil',pseudococcidae:'Mealybug',planococcus:'Mealybug',coccidae:'Scale insects',coccus:'Scale insects',trialeurodes:'Whitefly',aleyrodidae:'Whitefly',bemisia:'Whitefly',lilioceris:'Lily beetle',cydalima:'Box tree caterpillar',venturia:'Scab',taphrina:'Leaf curl',pieris:'Cabbage white caterpillars',deroceras:'Slugs',arion:'Slugs',cornu:'Snails',helix:'Snails',thrips:'Thrips',frankliniella:'Thrips',pythium:'Damping off or root rot',fusarium:'Fusarium wilt',verticillium:'Verticillium wilt',chondrostereum:'Silver leaf',armillaria:'Honey fungus',alternaria:'Leaf spot',septoria:'Leaf spot',cladosporium:'Leaf mould',bradysia:'Fungus gnats',sciaridae:'Fungus gnats',monilinia:'Brown rot',xanthomonas:'Bacterial leaf spot',pseudomonas:'Bacterial canker or spot',tomato:'Tomato virus',cucumber:'Cucumber mosaic virus'};
 const plain=d=>{const w=String(d||'').trim().split(/\s+/)[0].toLowerCase();return PESTS[w]?`${PESTS[w]} <span class="muted"><i>(${esc(d)})</i></span>`:`<i>${esc(d)}</i>`};
+const plainText=d=>{const w=String(d||'').trim().split(/\s+/)[0].toLowerCase();return PESTS[w]||d};
 const conf=s=>s>=.5?['Confident','hi']:s>=.2?['Likely','']:['Possible','lo'];
 
 $('#go').onclick=async()=>{
   if(!shots.length)return;
-  if(!navigator.onLine){showErr('You seem to be offline. Identifying needs an internet connection. The care guide, problems and monthly jobs still work.');return}
+  if(!navigator.onLine){showErr('You seem to be offline. Identifying needs signal or Wi-Fi. The care guide, Problems and This month still work.');return}
   $('#out').innerHTML=`<div class="card" style="text-align:center"><div class="spin"></div><p>Looking closely at your photo…</p></div>`;
   $('#out').scrollIntoView({behavior:'smooth',block:'start'});
-  const [id,dis]=await Promise.allSettled([call('identify/all'),call('diseases/identify')]);
+  const [id,dis]=await Promise.allSettled([call('identify/all','&include-related-images=true'),call('diseases/identify')]);
   if(id.status==='rejected'){
     const k=id.reason.kind;
-    showErr(k==='quota'?'The free daily limit has been reached. It resets at midnight. You can still use “Already know the name?” and the Problems tab.'
-      :k==='key'?'The plant service turned the request away (key problem). Ask Louis to check the Pl@ntNet settings.'
+    showErr(k==='quota'?'Today’s free checks have run out. They reset overnight. You can still look plants up by name and use the Problems tab.'
+      :k==='key'?'The plant service refused the request. Ask Louis to check the Pl@ntNet key.'
       :k==='net'?'Couldn’t reach the plant service. Check you have signal or Wi-Fi and try again.'
-      :'Something went wrong with the plant service. Please try again in a minute.');
+      :'The plant service didn’t answer properly. Try again in a minute.');
     return;
   }
   renderResult(id.value,dis.status==='fulfilled'?dis.value:null);
 };
 
-let last=null;
+let last=null,cands=[],lastDis=null;
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+function candOf(x){
+  const sp=x.species,genus=sp.genus&&sp.genus.scientificNameWithoutAuthor,family=sp.family&&sp.family.scientificNameWithoutAuthor;
+  const c=careFor(genus,family,sp.scientificNameWithoutAuthor),common=(sp.commonNames&&sp.commonNames[0])||'';
+  return{score:x.score,sci:sp.scientificNameWithoutAuthor,genus,family,common,care:c,
+    title:cap(common)||(c&&c.exact?c.name:sp.scientificNameWithoutAuthor),
+    imgs:(x.images||[]).map(i=>({src:i.url&&(i.url.m||i.url.s),by:i.author||'',lic:i.license||'cc-by-sa'})).filter(i=>/^https:\/\//.test(i.src||'')).slice(0,3)};
+}
+function refPhotos(c){
+  if(!c.imgs.length)return'';
+  return `<div class="refs">${c.imgs.map(i=>`<figure><img src="${esc(i.src)}" alt="Example photo of ${esc(c.title)}" loading="lazy"><figcaption>${esc(i.by||'Pl@ntNet user')} / Pl@ntNet, ${esc(String(i.lic).toUpperCase())}</figcaption></figure>`).join('')}</div>`;
+}
+function health(){
+  if(!lastDis)return{summary:'',html:`<div class="card"><h3>Health check</h3><p class="muted">The health check didn’t run this time. Use the Problems tab to match any signs you can see.</p><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
+  const d=(lastDis.results||[]).filter(x=>x.score>=.3);
+  if(!d.length)return{summary:'No pests or diseases spotted.',html:`<div class="card"><h3>Health check</h3><div class="okbox">No pest or disease stood out in this photo. If something looks wrong, take a close-up of the affected leaves, or check the Problems tab.</div><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
+  return{summary:`Possible problem: ${esc(plainText(d[0].description||d[0].name))}.`,
+    html:`<div class="card"><h3>Health check</h3><p>Possible problems spotted:</p><ul class="list">`+d.map(x=>`<li><b>${plain(x.description||x.name)}</b> <span class="chip ${conf(x.score)[1]}">${conf(x.score)[0]}: ${Math.round(x.score*100)}%</span><br>
+      <a href="https://www.google.com/search?q=${encodeURIComponent(plainText(x.description||x.name)+' treatment RHS')}" target="_blank" rel="noopener">What is this and how do I treat it?</a></li>`).join('')+`</ul>
+      <p class="muted" style="margin-top:10px">The health check learned mostly from crops and garden plants, so treat it as a rough guide. The Problems tab covers everyday trouble like overwatering.</p>
+      <a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
+}
 function renderResult(id,dis){
-  const r=(id.results||[]);
-  if(!r.length){$('#out').innerHTML=`<div class="card"><h3>No plant spotted</h3><p>The photo wasn’t clear enough to name. Try getting closer to one flower or one leaf, in daylight.</p></div>`;return}
-  const top=r[0],sp=top.species;
-  const sci=sp.scientificNameWithoutAuthor,genus=sp.genus&&sp.genus.scientificNameWithoutAuthor,family=sp.family&&sp.family.scientificNameWithoutAuthor;
-  const common=(sp.commonNames&&sp.commonNames[0])||'';
-  const c=careFor(genus,family);
-  const title=common?common.charAt(0).toUpperCase()+common.slice(1):(c&&c.exact?c.name:sci);
-  const [cl,cc]=conf(top.score);
-  last={name:title,sci,genus,family,thumb:shots[0].thumb,where:c&&c.where==='in'?'in':'out'};
-  let h=`<div class="card">
-    <img class="res-photo" src="${shots[0].url}" alt="Your photo">
-    <span class="chip ${cc}">${cl} · ${Math.round(top.score*100)}%</span>
-    <h2 style="margin-top:10px">${esc(title)}</h2>
-    <div class="sci">${esc(sci)}${c&&c.exact&&common?` · ${esc(c.name)}`:''}</div>`;
-  if(top.score<.2)h+=`<p class="muted">Not sure about this one. Another photo of a flower or a single leaf would help.</p>`;
-  if(r.length>1)h+=`<p class="muted">Could also be: ${r.slice(1).map(x=>`${esc((x.species.commonNames&&x.species.commonNames[0])||x.species.scientificNameWithoutAuthor)} (${Math.round(x.score*100)}%)`).join(', ')}</p>`;
-  h+=`</div>`;
-  // health
-  h+=`<div class="card"><h3>Health check</h3>`;
-  const d=dis&&dis.results&&dis.results.filter(x=>x.score>=.3);
-  if(!dis)h+=`<p class="muted">The health check didn’t run this time. Use the Problems tab to match any signs you can see.</p>`;
-  else if(!d.length)h+=`<div class="okbox">No pest or disease stood out in this photo. If something looks wrong, get closer to the affected leaves and try again, or check the Problems tab.</div>`;
-  else{
-    h+=`<p>Possible problems spotted:</p><ul class="list">`+d.map(x=>`<li><b>${plain(x.description||x.name)}</b> <span class="chip ${conf(x.score)[1]}">${conf(x.score)[0]} · ${Math.round(x.score*100)}%</span><br>
-      <a href="https://www.google.com/search?q=${encodeURIComponent((x.description||x.name)+' '+(common||sci)+' treatment RHS')}" target="_blank" rel="noopener">What is this and how do I treat it?</a></li>`).join('')+`</ul>
-      <p class="muted" style="margin-top:10px">This checker was trained mostly on crops and garden plants, so treat it as a pointer. The Problems tab covers everyday issues like overwatering.</p>`;
-  }
-  h+=`<a class="btn sec small" href="#problems" style="margin-top:6px">Open the Problems tab</a></div>`;
-  // care
-  h+=`<div class="card"><h3>How to look after it</h3>${careHTML(c)}${linksHTML(title,sci)}</div>`;
-  h+=`<div class="card"><h3>Save to My plants</h3><p class="muted">Where does this one live?</p>
+  $('#picked').classList.add('hidden');
+  cands=(id.results||[]).map(candOf);lastDis=dis;
+  if(!cands.length){$('#out').innerHTML=`<div class="card"><h3>No plant spotted</h3><p>The photo wasn’t clear enough to name. Get closer to one flower or one leaf, in daylight, and try again.</p><button class="btn sec" data-again>Take another photo</button></div>`;return}
+  if(cands[0].score>=.5||cands.length===1)showPlant(0,false);else showChooser();
+}
+function showChooser(){
+  $('#out').innerHTML=`<div class="card"><h2>Which one is it?</h2><p style="margin:0">The match isn’t clear. Compare these photos with your plant and tap the one that looks right.</p></div>`+
+   cands.map((c,i)=>`<div class="card"><div class="cand-head"><div><h3 style="margin:0">${esc(c.title)}</h3><div class="sci">${esc(c.sci)}</div></div><span class="chip ${conf(c.score)[1]}">${Math.round(c.score*100)}%</span></div>${refPhotos(c)||'<p class="muted">No example photos for this one.</p>'}<button class="btn gold" data-pick="${i}">This one</button></div>`).join('')+
+   `<div class="card"><h3>None of these?</h3><p>Try again with a close-up of one flower or one leaf, in daylight. Two photos of different parts, such as a flower and a leaf, help a lot.</p><button class="btn sec" data-again>Take another photo</button></div>`;
+}
+function showPlant(i,picked){
+  const c=cands[i],h=health(),[cl,cc]=conf(c.score);
+  last={name:c.title,sci:c.sci,genus:c.genus,family:c.family,thumb:shots[0]&&shots[0].thumb,where:c.care&&c.care.where==='in'?'in':'out'};
+  let html=`<div class="card">
+    <p class="lead">${picked?'You chose':'Most likely'} <b>${esc(c.title)}</b>. ${h.summary}</p>
+    ${shots[0]?`<img class="res-photo" src="${shots[0].url}" alt="Your photo">`:''}
+    <span class="chip ${cc}">${cl}: ${Math.round(c.score*100)}%</span>
+    <h2 style="margin-top:10px">${esc(c.title)}</h2>
+    <div class="sci">${esc(c.sci)}${c.care&&c.care.exact&&c.common&&!c.title.toLowerCase().includes(c.care.name.split(/[ /(]/)[0].toLowerCase())?` (${esc(c.care.name)})`:''}</div>
+    ${c.imgs.length?`<p class="muted" style="margin:12px 0 4px">Other people’s photos of this plant, to compare with yours:</p>${refPhotos(c)}`:''}
+    ${c.score<.2?`<p class="muted">Not sure about this one. A photo of a flower or a single leaf would help.</p>`:''}
+    ${cands.length>1?`<button class="btn sec small" data-choose>Not right? See the other matches</button>`:''}
+  </div>`+h.html+
+  `<div class="card"><h3>How to look after it</h3>${careHTML(c.care)}${linksHTML(c.title,c.sci)}</div>
+  <div class="card"><h3>Save to My plants</h3><p class="muted">Where does this one live?</p>
     <div class="row"><button class="btn sec" data-save="in">Indoors</button><button class="btn sec" data-save="out">In the garden</button></div></div>`;
-  $('#out').innerHTML=h;
+  $('#out').innerHTML=html;
+  if(picked)$('#out').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#out').onclick=e=>{
-  const w=e.target.dataset.save;if(!w||!last)return;
-  plants.unshift({id:Date.now(),name:last.name,sci:last.sci,genus:last.genus,family:last.family,thumb:last.thumb,where:w,added:Date.now(),watered:null});
-  savePlants();e.target.closest('.card').innerHTML=`<div class="okbox">Saved to My plants.</div><a class="btn sec small" href="#plants">Go to My plants</a>`;
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pick!=null){showPlant(+t.dataset.pick,true);return}
+  if(t.dataset.choose!=null){showChooser();$('#out').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.again!=null){shots=[];drawThumbs();$('#out').innerHTML='';fileIn.click();return}
+  const w=t.dataset.save;if(!w||!last)return;
+  plants.unshift({id:Date.now(),name:last.name,sci:last.sci,genus:last.genus,family:last.family,thumb:last.thumb,where:w,added:Date.now(),watered:null,notes:''});
+  savePlants();t.closest('.card').innerHTML=`<div class="okbox">Saved to My plants.</div><a class="btn sec small" href="#plants">Go to My plants</a>`;
 };
 
 /* ---------- name search ---------- */
-const searchable=PLANTS.filter(p=>p[1][0]!=='=');
+const searchable=PLANTS.filter(p=>p[1][0]!=='=').concat(Object.values(SPEC));
 $('#q').oninput=()=>{
   const q=$('#q').value.trim().toLowerCase();
   if(q.length<2){$('#hits').innerHTML='';return}
-  const hits=searchable.filter(p=>p[0].toLowerCase().includes(q)||p[1].toLowerCase().includes(q)).slice(0,8);
+  const seenName=new Set(),hits=searchable.filter(p=>(p[0].toLowerCase().includes(q)||p[1].toLowerCase().includes(q))&&!seenName.has(p[1])&&seenName.add(p[1])).slice(0,8);
   $('#hits').innerHTML=hits.length?hits.map(p=>`<button data-g="${esc(p[0])}">${esc(p[1])} <span class="muted"><i>${esc(p[0])}</i></span></button>`).join('')
     :`<p class="muted">Not in the guide. Try the <a href="https://www.google.com/search?q=${encodeURIComponent(q+' care site:rhs.org.uk')}" target="_blank" rel="noopener">RHS website</a>.</p>`;
 };
@@ -395,51 +457,93 @@ function closeSheet(){$('#sheet').classList.remove('on');document.body.style.ove
 $('#sheet').onclick=e=>{
   if(e.target===$('#sheet')||e.target.dataset.close!=null)closeSheet();
   const w=e.target.dataset.add;
-  if(w){const c=careFor(e.target.dataset.g);plants.unshift({id:Date.now(),name:c.name,sci:c.genus,genus:c.genus,family:'',thumb:null,where:w,added:Date.now(),watered:null});savePlants();e.target.parentElement.outerHTML=`<div class="okbox">Saved to My plants.</div>`}
+  if(w){const c=careFor(e.target.dataset.g);plants.unshift({id:Date.now(),name:c.name,sci:c.genus,genus:c.genus.split(' ')[0],family:'',thumb:null,where:w,added:Date.now(),watered:null,notes:''});savePlants();e.target.parentElement.outerHTML=`<div class="okbox">Saved to My plants.</div>`}
 };
-function openCare(genus,family,name,canAdd){
-  const c=careFor(genus,family);
+function openCare(genus,family,name,canAdd,species){
+  const c=careFor(genus,family,species);
   const title=name||(c?c.name:genus);
-  openSheet(`<h2>${esc(title)}</h2><div class="sci">${esc(genus||'')}</div>${careHTML(c)}${linksHTML(title,genus)}
-    ${canAdd&&c?`<h3 style="margin-top:18px">Add to My plants</h3><div class="row"><button class="btn sec" data-add="in" data-g="${esc(genus)}">Indoors</button><button class="btn sec" data-add="out" data-g="${esc(genus)}">In the garden</button></div>`:''}`);
+  openSheet(`<h2>${esc(title)}</h2><div class="sci">${esc(species||genus||'')}</div>${careHTML(c)}${linksHTML(title,genus)}
+    ${canAdd&&c?`<h3 style="margin-top:18px">Save to My plants</h3><div class="row"><button class="btn sec" data-add="in" data-g="${esc(genus)}">Indoors</button><button class="btn sec" data-add="out" data-g="${esc(genus)}">In the garden</button></div>`:''}`);
 }
 
 /* ---------- my plants ---------- */
 let pf='all';
 const DAY=864e5;
 function interval(p){
-  const c=careFor(p.genus,p.family);if(!c||!c.w)return 0;
+  const c=careFor(p.genus,p.family,p.sci);if(!c||!c.w)return 0;
   const m=new Date().getMonth();
-  if(p.where==='in')return(m>=10||m<=1)?c.w*2:c.w;
+  // Plants that grow in winter and rest in summer (indoor cyclamen) use their winter interval from September to April.
+  if(p.where==='in'){const winter=(c.w===0&&c.wi)?(m>=8||m<=3):(m>=10||m<=1);return winter?(c.wi!=null?c.wi:c.w*2):c.w}
   return(m>=4&&m<=8)?c.w:0;
 }
+function dueIn(p){const iv=interval(p);if(!iv)return 999;if(!p.watered)return 0;return Math.ceil((p.watered+iv*DAY-Date.now())/DAY)}
 function ago(t){const d=Math.floor((Date.now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
 function drawPlants(){
-  const list=plants.filter(p=>pf==='all'||p.where===pf);
-  if(!plants.length){$('#plantList').innerHTML=`<div class="card"><p>No plants saved yet.</p><p class="muted">Identify a plant, or search the guide by name, then tap “Save to My plants”.</p><a class="btn gold" href="#identify">Identify a plant</a></div>`;return}
+  const nag=$('#backupNag'),lb=store.get('ps-backup',0);
+  nag.textContent=plants.length>=3&&(!lb||Date.now()-lb>30*DAY)?(lb?`Last backup ${ago(lb)}. `:'Your list hasn’t been backed up yet. ')+'Tap “Settings and backup” below to save a backup file, so your list isn’t lost if you change phones.':'';
+  const list=plants.filter(p=>pf==='all'||p.where===pf).sort((a,b)=>dueIn(a)-dueIn(b));
+  if(!plants.length){$('#plantList').innerHTML=`<div class="card"><p>No plants saved yet.</p><p class="muted">Identify a plant, or look one up by name, then choose where it lives under “Save to My plants”.</p><a class="btn gold" href="#identify">Identify a plant</a></div>`;return}
   if(!list.length){$('#plantList').innerHTML=`<p class="muted">None here yet.</p>`;return}
   $('#plantList').innerHTML=list.map(p=>{
     const iv=interval(p);let st;
     if(!iv)st=p.where==='out'?'Water in long dry spells only.':'Water when the compost feels dry.';
-    else if(!p.watered)st=`<span class="due">Not logged yet</span>. Roughly every ${iv} days at this time of year.`;
-    else{const next=p.watered+iv*DAY,left=Math.ceil((next-Date.now())/DAY);st=left<=0?`<span class="due">Check it today: water if the compost is dry.</span>`:`Next check in ${left} day${left===1?'':'s'}.`}
+    else if(!p.watered)st=`<span class="due">No watering logged yet.</span> Check it roughly every ${iv} days at this time of year.`;
+    else{const left=dueIn(p);st=left<=0?`<span class="due">Check it today: water if the compost is dry.</span>`:`Next check in ${left} day${left===1?'':'s'}.`}
     return`<div class="card plant">
       ${p.thumb?`<img src="${p.thumb}" alt="">`:`<div class="ph"></div>`}
-      <div><h3 style="margin:0">${esc(p.name)}</h3><div class="sci" style="margin:0">${esc(p.sci||'')} · ${p.where==='in'?'Indoors':'Garden'}</div>
-      <div class="muted">${p.watered?'Watered '+ago(p.watered)+'. ':''}${st}</div></div>
-      <div class="acts"><button class="btn gold small" data-w="${p.id}">Watered today</button><button class="btn sec small" data-c="${p.id}">Care</button><button class="btn sec small" data-r="${p.id}">Remove</button></div>
+      <div><h3 style="margin:0">${esc(p.name)}</h3><div class="sci" style="margin:0">${esc(p.sci||'')}${p.sci?', ':''}${p.where==='in'?'indoors':'garden'}</div>
+      <div class="muted">${p.watered?'Watered '+ago(p.watered)+'. ':''}${st}</div>
+      ${p.notes?`<div class="note">${esc(p.notes)}</div>`:''}</div>
+      <div class="acts"><button class="btn gold small" data-w="${p.id}">Watered today</button><button class="btn sec small" data-c="${p.id}">Care</button><button class="btn sec small" data-e="${p.id}">Edit or notes</button></div>
     </div>`}).join('');
 }
+const findP=id=>plants.find(p=>String(p.id)===String(id));
 $('#plantList').onclick=e=>{
-  const t=e.target,find=id=>plants.find(p=>p.id==id);
-  if(t.dataset.w){find(t.dataset.w).watered=Date.now();savePlants();drawPlants()}
-  if(t.dataset.c){const p=find(t.dataset.c);openCare(p.genus,p.family,p.name,false)}
-  if(t.dataset.r){const p=find(t.dataset.r);openSheet(`<h2>Remove ${esc(p.name)}?</h2><p>This takes it off your list.</p><button class="btn gold" data-del="${p.id}">Yes, remove it</button>`)}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.w){findP(t.dataset.w).watered=Date.now();savePlants();drawPlants();toast('Logged as watered today.')}
+  if(t.dataset.c){const p=findP(t.dataset.c);openCare(p.genus,p.family,p.name,false,p.sci)}
+  if(t.dataset.e)openEdit(findP(t.dataset.e));
 };
-$('#sheetBody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d){plants=plants.filter(p=>p.id!=d);savePlants();closeSheet();drawPlants()}});
+function openEdit(p){
+  const iv=interval(p);
+  openSheet(`<h2>${esc(p.name)}</h2>
+    <label class="field" for="eName">Name</label><input type="text" id="eName" value="${esc(p.name)}">
+    <span class="field">Where it lives</span><div class="seg" id="eWhere"><button data-v="in" class="${p.where==='in'?'on':''}">Indoors</button><button data-v="out" class="${p.where==='out'?'on':''}">Garden</button></div>
+    <label class="field" for="eNotes">Notes</label><textarea id="eNotes" rows="4" placeholder="e.g. bought May 2026, repotted, flowers late">${esc(p.notes||'')}</textarea>
+    <button class="btn gold" style="margin-top:14px" data-esave="${p.id}">Save changes</button>
+    ${iv?`<button class="btn sec" style="margin-top:10px" data-ics="${p.id}">Add a watering reminder to my calendar</button>`:''}
+    <button class="btn sec" style="margin-top:10px" data-r="${p.id}">Remove from My plants</button>`);
+}
+$('#sheetBody').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.parentElement&&t.parentElement.id==='eWhere'){[...t.parentElement.children].forEach(b=>b.classList.toggle('on',b===t));return}
+  if(t.dataset.esave){const p=findP(t.dataset.esave);p.name=$('#eName').value.trim()||p.name;const w=$('#eWhere .on');if(w)p.where=w.dataset.v;p.notes=$('#eNotes').value.trim();savePlants();closeSheet();drawPlants();toast('Saved.')}
+  if(t.dataset.ics)calendarReminder(findP(t.dataset.ics));
+  if(t.dataset.r){const p=findP(t.dataset.r);openSheet(`<h2>Remove ${esc(p.name)}?</h2><p>This takes it off your list, including its notes.</p><button class="btn gold" data-del="${p.id}">Yes, remove it</button>`)}
+  if(t.dataset.del){plants=plants.filter(p=>String(p.id)!==String(t.dataset.del));savePlants();closeSheet();drawPlants();toast('Removed.')}
+});
 $('#plantFilter').onclick=e=>{const f=e.target.dataset.f;if(!f)return;pf=f;[...$('#plantFilter').children].forEach(b=>b.classList.toggle('on',b===e.target));drawPlants()};
-$('#copyBackup').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(plants));$('#backupMsg').textContent='Copied. Paste it into a note to keep it safe.'}catch(e){$('#restoreBox').value=JSON.stringify(plants);$('#backupMsg').textContent='Couldn’t copy automatically. Select the text in the box above and copy it.'}};
-$('#restore').onclick=()=>{try{const v=JSON.parse($('#restoreBox').value);if(!Array.isArray(v))throw 0;plants=v;savePlants();drawPlants();$('#backupMsg').textContent='Restored '+v.length+' plants.'}catch(e){$('#backupMsg').textContent='That doesn’t look like a backup from this app.'}};
+
+/* ---------- calendar reminders ---------- */
+function calendarReminder(p){
+  const iv=interval(p);if(!iv)return;
+  const pad=n=>String(n).padStart(2,'0'),d=new Date(Date.now()+(p.watered?Math.max(0,dueIn(p)):0)*DAY);
+  const ymd=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()),now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const months=p.where==='out'?';BYMONTH=5,6,7,8,9':'';
+  const clean=t=>String(t).replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Potting Shed//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    'UID:ps-'+p.id+'-'+Date.now()+'@potting-shed','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+ymd,
+    'RRULE:FREQ=DAILY;INTERVAL='+iv+months,'SUMMARY:'+clean('Check '+p.name+' for water'),
+    'DESCRIPTION:'+clean('Push a finger 3 cm into the compost. Water only if it feels dry. From Potting Shed.'),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean('Check '+p.name+' for water'),'TRIGGER;RELATED=START:PT9H','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const file=new File([ics],(p.name.replace(/[^\w ]+/g,'').trim()||'plant')+' watering.ics',{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  openSheet(`<h2>Add the reminder to your calendar</h2><p>Your phone has a small calendar file for <b>${esc(p.name)}</b>, every ${iv} days${p.where==='out'?' from May to September':''}, at 9am.</p>
+    <ol class="steps"><li><span>If the phone asks, tap <b>Download</b>, or <b>View</b> or <b>Open</b>.</span></li><li><span>Tap <b>Add to Calendar</b> (or <b>Add All</b>).</span></li><li><span>If nothing opens, tap the <b>download arrow</b> in Safari’s address bar, then tap the file.</span></li></ol>
+    <p class="muted">The reminder stays at every ${iv} days. Indoor plants need water less often in winter, so feel the compost before watering.</p>`);
+}
 
 /* ---------- problems ---------- */
 let qf='all';
@@ -474,7 +578,7 @@ const PLUS='<span class="ios-ico"><svg width="20" height="20" viewBox="0 0 24 24
 async function install(){
   if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').classList.add('hidden');return}
   if(isIOS){openSheet(`<h2>Add to your home screen</h2>
-    <p>Then Potting Shed opens like an app, with its own icon.</p>
+    <p>This makes Potting Shed open like an app, with its own icon.</p>
     <ol class="steps">
       <li><span>Tap the <b>Share</b> button ${SHARE} at the bottom of the screen. If you can’t see it, tap the <b>•••</b> button first.</span></li>
       <li><span>Scroll down the list and tap <b>Add to Home Screen</b> ${PLUS}</span></li>
@@ -487,6 +591,90 @@ $('#installBtn').onclick=install;
 $('#installLink').onclick=e=>{e.preventDefault();install()};
 $('#installHide').onclick=()=>{store.set('ps-install-hidden',true);$('#install').classList.add('hidden')};
 
+/* ---------- settings and backup ---------- */
+const SIZES=[['n','Normal'],['l','Large'],['xl','Larger']];
+function applySize(){const z=store.get('ps-size','n');if(z==='n')delete document.documentElement.dataset.size;else document.documentElement.dataset.size=z}
+applySize();
+function openSettings(){
+  const z=store.get('ps-size','n'),L=loc(),n=quotaLeft(),lb=store.get('ps-backup',0);
+  openSheet(`<h2>Settings and backup</h2>
+    <span class="field">Text size</span><div class="seg" id="sSize">${SIZES.map(([v,l])=>`<button data-size="${v}" class="${z===v?'on':''}">${l}</button>`).join('')}</div>
+    <span class="field">Weather for</span><p style="margin:0 0 8px">${esc(L.name)}</p>
+    <div class="row"><button class="btn sec small" data-geo>Use where I am now</button>${L.name!==DEF_LOC.name?`<button class="btn sec small" data-geodef>Back to Harwich</button>`:''}</div>
+    <span class="field">Back up my plants</span>
+    <p class="muted" style="margin:0 0 8px">Your list lives on this phone only. ${lb?'Last backup '+ago(lb)+'.':'It hasn’t been backed up yet.'} Save a backup file to Files, iCloud or email, and restore it if you change phones.</p>
+    <div class="row"><button class="btn gold small" data-bsave>Save a backup file</button><button class="btn sec small" data-bload>Restore from a backup file</button></div>
+    <span class="field">Free checks</span><p class="muted" style="margin:0">${n==null?'Shown after you first identify a plant today.':n+' left today. Identifying a plant uses 2 each time. They reset overnight.'}</p>`);
+}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-settings]');if(a){e.preventDefault();openSettings()}});
+$('#sheetBody').addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.size){store.set('ps-size',t.dataset.size);applySize();[...t.parentElement.children].forEach(b=>b.classList.toggle('on',b===t))}
+  if(t.dataset.geo!=null){
+    if(!navigator.geolocation){toast('This phone can’t share its location here.');return}
+    t.textContent='Finding you…';
+    navigator.geolocation.getCurrentPosition(pos=>{store.set('ps-loc',{name:'Your location',lat:+pos.coords.latitude.toFixed(2),lon:+pos.coords.longitude.toFixed(2)});store.set('ps-wx',null);openSettings();drawWeather(true);toast('Weather now uses your location.')},
+      ()=>{t.textContent='Use where I am now';toast('Location wasn’t shared. Weather stays on '+loc().name+'.')},{timeout:15000,maximumAge:3600e3});
+  }
+  if(t.dataset.geodef!=null){store.set('ps-loc',DEF_LOC);store.set('ps-wx',null);openSettings();drawWeather(true)}
+  if(t.dataset.bsave!=null)saveBackup();
+  if(t.dataset.bload!=null)$('#restoreFile').click();
+  if(t.dataset.restore!=null){plants=pendingRestore;pendingRestore=null;await savePlants();closeSheet();drawPlants();toast('Restored '+plants.length+(plants.length===1?' plant.':' plants.'))}
+});
+async function saveBackup(){
+  const name='potting-shed-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([JSON.stringify({app:'potting-shed',version:2,saved:new Date().toISOString(),plants})],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Potting Shed backup'});store.set('ps-backup',Date.now());toast('Backup saved.');return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);store.set('ps-backup',Date.now());toast('Backup file saved to Downloads.');
+}
+let pendingRestore=null;
+$('#restoreFile').onchange=async()=>{
+  const f=$('#restoreFile').files[0];$('#restoreFile').value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.plants;if(!Array.isArray(list)||list.some(p=>!p||typeof p.name!=='string'))throw 0;
+    pendingRestore=list.map(p=>({id:p.id||Date.now()+Math.random(),name:String(p.name),sci:String(p.sci||''),genus:String(p.genus||''),family:String(p.family||''),
+      thumb:typeof p.thumb==='string'&&p.thumb.startsWith('data:image/')?p.thumb:null,where:p.where==='in'?'in':'out',added:+p.added||Date.now(),watered:+p.watered||null,notes:String(p.notes||'')}));
+    openSheet(`<h2>Restore this backup?</h2><p>It has <b>${pendingRestore.length}</b> plant${pendingRestore.length===1?'':'s'}. It will replace the ${plants.length} plant${plants.length===1?'':'s'} on this phone now.</p><button class="btn gold" data-restore>Yes, restore it</button>`)}
+  catch(e){toast('That file isn’t a Potting Shed backup. Choose a file whose name starts with potting-shed-backup.')}
+};
+
+/* ---------- weather ---------- */
+const DEF_LOC={name:'Harwich',lat:51.94,lon:1.28};
+const loc=()=>store.get('ps-loc',DEF_LOC)||DEF_LOC;
+async function getWeather(force){
+  const L=loc(),key=L.lat+','+L.lon,c=store.get('ps-wx',null);
+  if(!force&&c&&c.key===key&&Date.now()-c.t<3*3600e3)return c.d;
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&past_days=7&forecast_days=4&timezone=Europe%2FLondon`);
+  if(!r.ok)throw new Error('wx');const d=(await r.json()).daily;
+  store.set('ps-wx',{t:Date.now(),key,d});return d;
+}
+function wxAdvice(d){
+  const n=d.time.length,T=7,out=[],m=new Date().getMonth();
+  const day=i=>i===T?'today':i===T+1?'tomorrow':'on '+new Date(d.time[i]+'T12:00').toLocaleDateString('en-GB',{weekday:'long'});
+  const night=i=>i===T?'tonight':i===T+1?'tomorrow night':day(i)+' night';
+  let lo=99,li=T,hi=-99,hj=T;
+  for(let i=T;i<n;i++){const a=d.temperature_2m_min[i],b=d.temperature_2m_max[i];if(a!=null&&a<lo){lo=a;li=i}if(b!=null&&b>hi){hi=b;hj=i}}
+  if(lo<=0)out.push({w:1,t:`Frost likely ${night(li)} (${Math.round(lo)}°C). Bring tender pots inside or cover them with fleece.`});
+  else if(lo<=2)out.push({w:1,t:`Close to frost ${night(li)} (${Math.round(lo)}°C). Protect tender plants.`});
+  if(hi>=27)out.push({w:1,t:`Hot ${day(hj)} (${Math.round(hi)}°C). Water pots early in the morning, not in the midday sun.`});
+  const rain=d.precipitation_sum.slice(0,T).reduce((a,b)=>a+(b||0),0),mm=Math.round(rain);
+  if(rain>=10)out.push({w:0,t:`${mm} mm of rain in the last week, so beds and borders shouldn’t need watering. Pots under walls or eaves may still be dry.`});
+  else if(m>=3&&m<=8)out.push({w:rain<2?1:0,t:rain<2?'Almost no rain in the last week. Water pots and anything planted this year.':`Only ${mm} mm of rain in the last week. Check pots and new plants.`});
+  else out.push({w:0,t:`${mm} mm of rain in the last week. Garden plants rarely need watering at this time of year, but pots under cover can dry out.`});
+  const next=d.precipitation_sum.slice(T,n).reduce((a,b)=>a+(b||0),0);
+  if(next>=5)out.push({w:0,t:`Rain is forecast over the next few days (about ${Math.round(next)} mm).`});
+  return out;
+}
+async function drawWeather(force){
+  $('#wxPlace').textContent='Weather for '+loc().name+'.';
+  try{const adv=wxAdvice(await getWeather(force));
+    $('#wx').innerHTML=adv.map(a=>`<li class="${a.w?'warn':''}">${esc(a.t)}</li>`).join('');
+    const warn=adv.filter(a=>a.w&&/Frost|frost|Hot/.test(a.t));
+    $('#wxAlert').innerHTML=warn.length?`<ul class="wx">${warn.map(a=>`<li class="warn">${esc(a.t)}</li>`).join('')}</ul>`:'';}
+  catch(e){$('#wx').innerHTML=`<li>The forecast couldn’t load just now. It needs signal or Wi-Fi.</li>`}
+}
+
 /* ---------- routing ---------- */
 const VIEWS=['identify','plants','problems','month'];
 function route(){
@@ -498,7 +686,9 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
-drawProblems();drawMonth();route();
+drawProblems();drawMonth();route();showQuota();drawWeather(false);
+loadPlants().then(()=>{if(location.hash==='#plants')drawPlants()});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>
