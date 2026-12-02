@@ -1,7 +1,7 @@
 // Potting Shed offline support.
 // Same-site files: show the saved copy straight away, fetch a fresh one in the background for next time.
 // Plant service, weather and fonts are never cached here.
-const CACHE = 'potting-shed-v7';
+const CACHE = 'potting-shed-v8';
 const CORE = ['./', 'index.html', 'care-data.js', 'manifest.webmanifest', 'icon.png'];
 
 self.addEventListener('install', e => {

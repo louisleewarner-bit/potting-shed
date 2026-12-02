@@ -114,6 +114,10 @@ html[data-size=xl] .wrap,html[data-size=xl] .sheet>div{zoom:1.25}
 .today-row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .today-row img,.today-row .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--sage);display:block}
 .plant img{cursor:pointer}
+.qwarn{font-size:14px;font-weight:700;color:var(--warn);margin-top:4px;line-height:1.25}
+.recent-row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.recent-row img,.recent-row .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--sage);display:block}
+.recent-row .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 footer{font-size:14px;color:var(--soft);margin-top:28px}
 footer a{color:var(--soft)}
 a{color:var(--leaf2)}
@@ -163,6 +167,7 @@ a{color:var(--leaf2)}
     <h3>Your photos</h3>
     <p class="muted">Up to 5 photos of the <b>same plant</b>. Say what each photo shows if you can. A flower or one clear leaf works best.</p>
     <div class="thumbs" id="thumbs"></div>
+    <p class="muted" id="qnote"></p>
     <div class="row">
       <button class="btn sec" id="addMore">Add another photo</button>
       <button class="btn gold" id="go">Identify and check health</button>
@@ -177,6 +182,8 @@ a{color:var(--leaf2)}
     <input type="search" id="q" placeholder="e.g. rose, peace lily, lavender" autocomplete="off" aria-label="Search the care guide">
     <div class="hits" id="hits"></div>
   </div>
+
+  <div id="recent"></div>
 
   <details>
     <summary>Tips for a good photo</summary>
@@ -236,7 +243,7 @@ a{color:var(--leaf2)}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="care-data.js?v=7"></script>
+<script src="care-data.js?v=8"></script>
 <script>
 {
 const KEY='2b10lIPJJt0RWPGoYsKF6b4IIO';
@@ -304,9 +311,11 @@ function careHTML(c,label){
   </dl>`;
   return h;
 }
+const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 function linksHTML(name,sci){
   const q=encodeURIComponent(sci||name);
   return `<div class="row" style="margin-top:14px">
+    ${canSpeak?`<button class="btn sec small" data-speak>Read aloud</button>`:''}
     <a class="btn sec small" href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">Compare photos on Google</a>
     <a class="btn sec small" href="https://www.google.com/search?q=${encodeURIComponent((sci||name)+' care site:rhs.org.uk')}" target="_blank" rel="noopener">RHS advice</a>
   </div>`;
@@ -336,13 +345,26 @@ async function prep(file){
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
   const t=document.createElement('canvas'),ts=Math.min(1,240/Math.min(w,h));
   t.width=Math.round(w*ts);t.height=Math.round(h*ts);t.getContext('2d').drawImage(img,0,0,t.width,t.height);
-  return{blob,url:URL.createObjectURL(blob),thumb:t.toDataURL('image/jpeg',.7),organ:'auto'};
+  return{blob,url:URL.createObjectURL(blob),thumb:t.toDataURL('image/jpeg',.7),organ:'auto',q:quality(img,w,h)};
 }
+// Rough photo check on a small copy: average brightness, and edge strength (how sharp it is).
+function quality(img,w,h){
+  try{const k=160/Math.min(w,h),W=Math.max(8,Math.round(w*k)),H=Math.max(8,Math.round(h*k)),c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d');x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let sum=0;
+    for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}
+    let n=0,m=0,m2=0;for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];n++;m+=l;m2+=l*l}
+    const mean=sum/(W*H),lap=m2/n-(m/n)**2;return{dark:mean<45,blurry:lap<BLUR_LIMIT,bright:mean>235}}
+  catch(e){return{}}
+}
+const BLUR_LIMIT=60; // measured on real plant photos: sharp 1,700+, slightly soft 500+, very blurry under 45
+const qNote=q=>q?q.dark?'Looks dark':q.blurry?'Looks blurry':q.bright?'Looks washed out':'':'';
 function drawThumbs(){
   $('#picked').classList.toggle('hidden',!shots.length);
   $('#addMore').classList.toggle('hidden',shots.length>=5);
   $('#snapLabel').textContent=shots.length?'Start again with a new photo':'Take or choose a photo';
-  $('#thumbs').innerHTML=shots.map((s,i)=>`<div class="thumb"><img src="${s.url}" alt="Photo ${i+1}"><button data-x="${i}" aria-label="Remove photo ${i+1}">×</button>
+  const bad=shots.filter(s=>qNote(s.q)).length;
+  $('#qnote').textContent=!bad?'':bad===1?'One photo may be too blurry or dark for a good match. Retaking it in daylight, holding the phone still, usually helps. You can still try.':'Some photos may be too blurry or dark for a good match. Retaking them in daylight, holding the phone still, usually helps. You can still try.';
+  $('#thumbs').innerHTML=shots.map((s,i)=>`<div class="thumb"><img src="${s.url}" alt="Photo ${i+1}"><button data-x="${i}" aria-label="Remove photo ${i+1}">×</button>${qNote(s.q)?`<div class="qwarn">${qNote(s.q)}</div>`:''}
     <select data-o="${i}" aria-label="What photo ${i+1} shows">${['auto:Not sure','leaf:Leaf','flower:Flower','fruit:Fruit or berry','bark:Bark or stem'].map(o=>{const[v,l]=o.split(':');return`<option value="${v}"${s.organ===v?' selected':''}>${l}</option>`}).join('')}</select></div>`).join('');
 }
 $('#snap').addEventListener('click',()=>{if(shots.length){shots=[];drawThumbs();$('#out').innerHTML=''}},true);
@@ -353,8 +375,11 @@ $('#thumbs').onchange=e=>{const o=e.target.dataset.o;if(o!=null)shots[+o].organ=
 function form(){const fd=new FormData();shots.forEach((s,i)=>{fd.append('images',s.blob,'photo'+i+'.jpg');fd.append('organs',s.organ)});return fd}
 async function call(path,extra){
   let r;
-  try{r=await fetch(`${API}/${path}?api-key=${KEY}&lang=en&nb-results=3${extra||''}`,{method:'POST',body:form()})}
-  catch(e){const err=new Error('net');err.kind='net';throw err}
+  const url=`${API}/${path}?api-key=${KEY}&lang=en&nb-results=3${extra||''}`;
+  try{r=await fetch(url,{method:'POST',body:form()})}
+  catch(e){ // weak signal: wait a moment and try once more
+    await new Promise(z=>setTimeout(z,2000));
+    try{r=await fetch(url,{method:'POST',body:form()})}catch(e2){const err=new Error('net');err.kind='net';throw err}}
   if(r.status===404){return{results:[]}}
   if(!r.ok){const err=new Error('http '+r.status);err.kind=r.status===429?'quota':(r.status===401||r.status===403)?'key':'http';throw err}
   const j=await r.json();
@@ -362,7 +387,7 @@ async function call(path,extra){
   return j;
 }
 function quotaLeft(){const q=store.get('ps-quota',null);return q&&q.d===new Date().toISOString().slice(0,10)?q.n:null}
-function showQuota(){const n=quotaLeft();$('#quota').textContent=n==null?'':`${n} free checks left today. Identifying a plant uses 2 each time.`}
+function showQuota(){const n=quotaLeft();$('#quota').textContent=n==null?'':`${n} free checks left today. Identifying a plant uses 2 each time.${n<20?' Running low: they reset overnight.':''}`}
 function showErr(msg){$('#out').innerHTML=`<div class="warnbox">${esc(msg)}</div>`}
 const PESTS={diplocarpon:'Rose black spot',podosphaera:'Powdery mildew',erysiphe:'Powdery mildew',sphaerotheca:'Powdery mildew',golovinomyces:'Powdery mildew',botrytis:'Grey mould',phytophthora:'Blight or root rot',peronospora:'Downy mildew',plasmopara:'Downy mildew',puccinia:'Rust',phragmidium:'Rose rust',melampsora:'Rust',aphis:'Aphids (blackfly or greenfly)',myzus:'Aphids (greenfly)',macrosiphum:'Aphids (greenfly)',aphididae:'Aphids',tetranychus:'Red spider mite',otiorhynchus:'Vine weevil',pseudococcidae:'Mealybug',planococcus:'Mealybug',coccidae:'Scale insects',coccus:'Scale insects',trialeurodes:'Whitefly',aleyrodidae:'Whitefly',bemisia:'Whitefly',lilioceris:'Lily beetle',cydalima:'Box tree caterpillar',venturia:'Scab',taphrina:'Leaf curl',pieris:'Cabbage white caterpillars',deroceras:'Slugs',arion:'Slugs',cornu:'Snails',helix:'Snails',thrips:'Thrips',frankliniella:'Thrips',pythium:'Damping off or root rot',fusarium:'Fusarium wilt',verticillium:'Verticillium wilt',chondrostereum:'Silver leaf',armillaria:'Honey fungus',alternaria:'Leaf spot',septoria:'Leaf spot',cladosporium:'Leaf mould',bradysia:'Fungus gnats',sciaridae:'Fungus gnats',monilinia:'Brown rot',xanthomonas:'Bacterial leaf spot',pseudomonas:'Bacterial canker or spot',tomato:'Tomato virus',cucumber:'Cucumber mosaic virus'};
 const plain=d=>{const w=String(d||'').trim().split(/\s+/)[0].toLowerCase();return PESTS[w]?`${PESTS[w]} <span class="muted"><i>(${esc(d)})</i></span>`:`<i>${esc(d)}</i>`};
@@ -431,17 +456,20 @@ function showPlant(i,picked){
     <div class="sci">${esc(c.sci)}${c.care&&c.care.exact&&c.common&&!c.title.toLowerCase().includes(c.care.name.split(/[ /(]/)[0].toLowerCase())?` (${esc(c.care.name)})`:''}</div>
     ${c.imgs.length?`<p class="muted" style="margin:12px 0 4px">Other people’s photos of this plant, to compare with yours:</p>${refPhotos(c)}`:''}
     ${c.score<.2?`<p class="muted">Not sure about this one. A photo of a flower or a single leaf would help.</p>`:''}
-    ${cands.length>1?`<button class="btn sec small" data-choose>Not right? See the other matches</button>`:''}
+    <div class="row" style="margin-top:10px">${cands.length>1?`<button class="btn sec small" data-choose>Not right? See the other matches</button>`:''}${navigator.share?`<button class="btn sec small" data-share>Share this</button>`:''}</div>
   </div>`+h.html+
   `<div class="card"><h3>How to look after it</h3>${careHTML(c.care)}${linksHTML(c.title,c.sci)}</div>
   <div class="card"><h3>Save to My plants</h3><p class="muted">Where does this one live?</p>
     <div class="row"><button class="btn sec" data-save="in">Indoors</button><button class="btn sec" data-save="out">In the garden</button></div></div>`;
   $('#out').innerHTML=html;
+  lastShare={title:c.title,sci:c.sci,summary:h.summary.replace(/<[^>]+>/g,'')};
+  addRecent({t:Date.now(),name:c.title,sci:c.sci,genus:c.genus,family:c.family,thumb:last.thumb});
   if(picked)$('#out').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#out').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pick!=null){showPlant(+t.dataset.pick,true);return}
+  if(t.dataset.share!=null){shareResult();return}
   if(t.dataset.choose!=null){showChooser();$('#out').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.dataset.again!=null){shots=[];drawThumbs();$('#out').innerHTML='';fileIn.click();return}
   const w=t.dataset.save;if(!w||!last)return;
@@ -462,7 +490,7 @@ $('#hits').onclick=e=>{const b=e.target.closest('button');if(b)openCare(b.datase
 
 /* ---------- sheet ---------- */
 function openSheet(html){$('#sheetBody').innerHTML=html+`<button class="btn sec" style="margin-top:16px" data-close>Close</button>`;$('#sheet').classList.add('on');document.body.style.overflow='hidden'}
-function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow=''}
+function closeSheet(){if(canSpeak)speechSynthesis.cancel();$('#sheet').classList.remove('on');document.body.style.overflow=''}
 $('#sheet').onclick=e=>{
   if(e.target===$('#sheet')||e.target.dataset.close!=null)closeSheet();
   const w=e.target.dataset.add;
@@ -474,6 +502,46 @@ function openCare(genus,family,name,canAdd,species){
   openSheet(`<h2>${esc(title)}</h2><div class="sci">${esc(species||genus||'')}</div>${careHTML(c)}${linksHTML(title,genus)}
     ${canAdd&&c?`<h3 style="margin-top:18px">Save to My plants</h3><div class="row"><button class="btn sec" data-add="in" data-g="${esc(genus)}">Indoors</button><button class="btn sec" data-add="out" data-g="${esc(genus)}">In the garden</button></div>`:''}`);
 }
+
+/* ---------- share, read aloud, recent ---------- */
+let lastShare=null;
+async function shareResult(){
+  if(!lastShare||!navigator.share)return;
+  const text=`${lastShare.title} (${lastShare.sci}). ${lastShare.summary} Found with Potting Shed.`.replace(/\s+/g,' ').trim();
+  const data={title:lastShare.title,text};
+  try{const f=shots[0]&&new File([shots[0].blob],'plant.jpg',{type:'image/jpeg'});if(f&&navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];
+    await navigator.share(data)}catch(e){}
+}
+let speaking=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-speak]');if(!b||!canSpeak)return;
+  if(speaking===b){speechSynthesis.cancel();return}
+  speechSynthesis.cancel();
+  const box=(b.closest('.card')||$('#sheetBody')).cloneNode(true);
+  box.querySelectorAll('button,a.btn,figure,.row,select,input,textarea').forEach(n=>n.remove());
+  const u=new SpeechSynthesisUtterance(box.innerText.replace(/⚠/g,'Warning:').replace(/\s+/g,' '));
+  u.lang='en-GB';u.rate=.9;
+  const reset=()=>{if(speaking===b){b.textContent='Read aloud';speaking=null}};
+  u.onend=reset;u.onerror=reset;speaking=b;b.textContent='Stop reading';speechSynthesis.speak(u);
+});
+let recent=[];
+function addRecent(r){recent=[r].concat(recent.filter(x=>x.sci!==r.sci)).slice(0,10);idb.set('recent',recent).catch(()=>{});drawRecent()}
+function drawRecent(){
+  if(!recent.length){$('#recent').innerHTML='';return}
+  $('#recent').innerHTML=`<div class="card"><h3>Recently identified</h3>`+recent.map((r,i)=>`<div class="recent-row">${r.thumb?`<img src="${r.thumb}" alt="">`:`<div class="ph"></div>`}
+    <div><b>${esc(r.name)}</b><div class="muted">${new Date(r.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>
+    <div class="acts"><button class="btn sec small" data-rc="${i}">Care</button><button class="btn sec small" data-rs="${i}">Save to My plants</button></div></div>`).join('')+`</div>`;
+}
+$('#recent').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.rc!=null){const r=recent[+t.dataset.rc];openCare(r.genus,r.family,r.name,false,r.sci)}
+  if(t.dataset.rs!=null){const r=recent[+t.dataset.rs];openSheet(`<h2>Save ${esc(r.name)}</h2><p>Where does it live?</p><div class="row"><button class="btn sec" data-rsave="in" data-ri="${t.dataset.rs}">Indoors</button><button class="btn sec" data-rsave="out" data-ri="${t.dataset.rs}">In the garden</button></div>`)}
+};
+$('#sheetBody').addEventListener('click',e=>{
+  const t=e.target.closest('[data-rsave]');if(!t)return;const r=recent[+t.dataset.ri];
+  plants.unshift({id:Date.now(),name:r.name,sci:r.sci,genus:r.genus,family:r.family,thumb:r.thumb,where:t.dataset.rsave,added:Date.now(),watered:null,notes:'',log:[]});
+  savePlants();closeSheet();drawToday();toast('Saved to My plants.');
+});
 
 /* ---------- my plants ---------- */
 let pf='all';
@@ -718,6 +786,7 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 drawProblems();drawMonth();route();showQuota();drawWeather(false);
+idb.get('recent').then(v=>{if(Array.isArray(v)){recent=v;drawRecent()}}).catch(()=>{});
 loadPlants().then(()=>{drawToday();if(location.hash==='#plants')drawPlants()});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
