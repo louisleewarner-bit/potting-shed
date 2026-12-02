@@ -27,7 +27,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-x:hidden}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .4em;color:var(--leaf)}
-h1{font-size:clamp(32px,8vw,44px)}h2{font-size:28px}h3{font-size:21px}
+h1{font-size:clamp(32px,8vw,44px)}h2{font-size:28px}h3,h2.h3{font-size:21px}h1.h2{font-size:28px}
 p{margin:0 0 .8em}
 .wrap{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px 24px}
 .view{display:none}.view.on{display:block}
@@ -87,7 +87,7 @@ nav.tabs svg{width:26px;height:26px}
 .sheet.on{display:flex}
 .sheet>div{background:var(--bg);width:100%;max-width:680px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
 .month-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.month-nav h2{margin:0;text-align:center;flex:1}
+.month-nav h1{margin:0;text-align:center;flex:1}
 #install{display:flex;gap:14px;align-items:center}
 #install svg{flex:none}
 .steps{list-style:none;counter-reset:st;padding:0;margin:14px 0}
@@ -114,6 +114,10 @@ html[data-size=xl] .wrap,html[data-size=xl] .sheet>div{zoom:1.25}
 .today-row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .today-row img,.today-row .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--sage);display:block}
 .plant img{cursor:pointer}
+.diary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}
+.diary figure{margin:0}.diary img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.diary figcaption{font-size:14px;color:var(--soft);margin-top:2px}
+.jobs{list-style:none;padding:0;margin:6px 0 0}.jobs li{padding:8px 0;border-top:1px solid var(--line)}
 .qwarn{font-size:14px;font-weight:700;color:var(--warn);margin-top:4px;line-height:1.25}
 .recent-row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .recent-row img,.recent-row .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--sage);display:block}
@@ -125,7 +129,7 @@ a{color:var(--leaf2)}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 
 <!-- ================= IDENTIFY ================= -->
 <section class="view" id="v-identify">
@@ -149,6 +153,7 @@ a{color:var(--leaf2)}
   <div id="wxAlert"></div>
   <input id="file" type="file" accept="image/*" multiple class="hidden">
   <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
+  <input id="diaryFile" type="file" accept="image/*" class="hidden">
   <button class="btn big" id="snap">
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
     <span id="snapLabel">Take or choose a photo</span>
@@ -164,7 +169,7 @@ a{color:var(--leaf2)}
   </div>
 
   <div id="picked" class="card hidden">
-    <h3>Your photos</h3>
+    <h2 class="h3">Your photos</h2>
     <p class="muted">Up to 5 photos of the <b>same plant</b>. Say what each photo shows if you can. A flower or one clear leaf works best.</p>
     <div class="thumbs" id="thumbs"></div>
     <p class="muted" id="qnote"></p>
@@ -178,7 +183,7 @@ a{color:var(--leaf2)}
   <div id="out"></div>
 
   <div class="card">
-    <h3>Already know the name?</h3>
+    <h2 class="h3">Already know the name?</h2>
     <input type="search" id="q" placeholder="e.g. rose, peace lily, lavender" autocomplete="off" aria-label="Search the care guide">
     <div class="hits" id="hits"></div>
   </div>
@@ -219,19 +224,19 @@ a{color:var(--leaf2)}
 <section class="view" id="v-month">
   <div class="month-nav">
     <button class="btn sec small" id="mPrev" aria-label="Previous month">‹</button>
-    <h2 id="mName"></h2>
+    <h1 id="mName" class="h2"></h1>
     <button class="btn sec small" id="mNext" aria-label="Next month">›</button>
   </div>
-  <div class="card" id="wxCard"><h3>Garden weather</h3><ul class="wx" id="wx"><li>Checking the forecast…</li></ul><p class="muted" style="margin:8px 0 0"><span id="wxPlace"></span> <a href="#" data-settings>Change place</a>. Weather data from <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p></div>
-  <div class="card"><h3>In the garden</h3><ul class="list" id="mG"></ul></div>
-  <div class="card"><h3>Indoors</h3><ul class="list" id="mI"></ul></div>
+  <div class="card" id="wxCard"><h2 class="h3">Garden weather</h2><ul class="wx" id="wx"><li>Checking the forecast…</li></ul><p class="muted" style="margin:8px 0 0"><span id="wxPlace"></span> <a href="#" data-settings>Change place</a>. Weather data from <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p></div>
+  <div class="card"><h2 class="h3">In the garden</h2><ul class="list" id="mG"></ul></div>
+  <div class="card"><h2 class="h3">Indoors</h2><ul class="list" id="mI"></ul></div>
   <p class="muted">Written for a dry, breezy east-coast garden. Go by the weather you are actually having.</p>
 </section>
 
 <footer>
   Plant and disease identification by the Pl@ntNet recognition API, regularly updated and available at <a href="https://my.plantnet.org/">my.plantnet.org</a>. Care advice follows RHS guidance. <a href="#" data-settings>Settings and backup</a>. <a href="#" id="installLink">Add Potting Shed to your home screen</a>. Results are a guide, not a guarantee: never eat any plant, berry or mushroom based on this app.
 </footer>
-</div>
+</main>
 
 <nav class="tabs" aria-label="Sections">
   <a href="#identify" data-v="identify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Identify</a>
@@ -243,7 +248,7 @@ a{color:var(--leaf2)}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="care-data.js?v=8"></script>
+<script src="care-data.js?v=9"></script>
 <script>
 {
 const KEY='2b10lIPJJt0RWPGoYsKF6b4IIO';
@@ -270,7 +275,7 @@ async function loadPlants(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 }
 function savePlants(){
-  store.set('ps-plants-lite',plants.map(p=>Object.assign({},p,{thumb:null})));
+  store.set('ps-plants-lite',plants.map(p=>Object.assign({},p,{thumb:null,photos:[]})));
   return idb.set('plants',plants).then(()=>{try{localStorage.removeItem('ps-plants')}catch(e){}})
     .catch(()=>{if(!store.set('ps-plants',plants))toast('Couldn’t save your plant list. The phone may be short of space: delete some old photos or videos, then try again.')});
 }
@@ -425,11 +430,11 @@ function refPhotos(c){
   return `<div class="refs">${c.imgs.map(i=>`<figure><img src="${esc(i.src)}" alt="Example photo of ${esc(c.title)}" loading="lazy"><figcaption>${esc(i.by||'Pl@ntNet user')} / Pl@ntNet, ${esc(String(i.lic).toUpperCase())}</figcaption></figure>`).join('')}</div>`;
 }
 function health(){
-  if(!lastDis)return{summary:'',html:`<div class="card"><h3>Health check</h3><p class="muted">The health check didn’t run this time. Use the Problems tab to match any signs you can see.</p><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
+  if(!lastDis)return{summary:'',html:`<div class="card"><h2 class="h3">Health check</h2><p class="muted">The health check didn’t run this time. Use the Problems tab to match any signs you can see.</p><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
   const d=(lastDis.results||[]).filter(x=>x.score>=.3);
-  if(!d.length)return{summary:'No pests or diseases spotted.',html:`<div class="card"><h3>Health check</h3><div class="okbox">No pest or disease stood out in this photo. If something looks wrong, take a close-up of the affected leaves, or check the Problems tab.</div><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
+  if(!d.length)return{summary:'No pests or diseases spotted.',html:`<div class="card"><h2 class="h3">Health check</h2><div class="okbox">No pest or disease stood out in this photo. If something looks wrong, take a close-up of the affected leaves, or check the Problems tab.</div><a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
   return{summary:`Possible problem: ${esc(plainText(d[0].description||d[0].name))}.`,
-    html:`<div class="card"><h3>Health check</h3><p>Possible problems spotted:</p><ul class="list">`+d.map(x=>`<li><b>${plain(x.description||x.name)}</b> <span class="chip ${conf(x.score)[1]}">${conf(x.score)[0]}: ${Math.round(x.score*100)}%</span><br>
+    html:`<div class="card"><h2 class="h3">Health check</h2><p>Possible problems spotted:</p><ul class="list">`+d.map(x=>`<li><b>${plain(x.description||x.name)}</b> <span class="chip ${conf(x.score)[1]}">${conf(x.score)[0]}: ${Math.round(x.score*100)}%</span><br>
       <a href="https://www.google.com/search?q=${encodeURIComponent(plainText(x.description||x.name)+' treatment RHS')}" target="_blank" rel="noopener">What is this and how do I treat it?</a></li>`).join('')+`</ul>
       <p class="muted" style="margin-top:10px">The health check learned mostly from crops and garden plants, so treat it as a rough guide. The Problems tab covers everyday trouble like overwatering.</p>
       <a class="btn sec small" href="#problems">Open the Problems tab</a></div>`};
@@ -437,13 +442,13 @@ function health(){
 function renderResult(id,dis){
   $('#picked').classList.add('hidden');
   cands=(id.results||[]).map(candOf);lastDis=dis;
-  if(!cands.length){$('#out').innerHTML=`<div class="card"><h3>No plant spotted</h3><p>The photo wasn’t clear enough to name. Get closer to one flower or one leaf, in daylight, and try again.</p><button class="btn sec" data-again>Take another photo</button></div>`;return}
+  if(!cands.length){$('#out').innerHTML=`<div class="card"><h2 class="h3">No plant spotted</h2><p>The photo wasn’t clear enough to name. Get closer to one flower or one leaf, in daylight, and try again.</p><button class="btn sec" data-again>Take another photo</button></div>`;return}
   if(cands[0].score>=.5||cands.length===1)showPlant(0,false);else showChooser();
 }
 function showChooser(){
   $('#out').innerHTML=`<div class="card"><h2>Which one is it?</h2><p style="margin:0">The match isn’t clear. Compare these photos with your plant and tap the one that looks right.</p></div>`+
-   cands.map((c,i)=>`<div class="card"><div class="cand-head"><div><h3 style="margin:0">${esc(c.title)}</h3><div class="sci">${esc(c.sci)}</div></div><span class="chip ${conf(c.score)[1]}">${Math.round(c.score*100)}%</span></div>${refPhotos(c)||'<p class="muted">No example photos for this one.</p>'}<button class="btn gold" data-pick="${i}">This one</button></div>`).join('')+
-   `<div class="card"><h3>None of these?</h3><p>Try again with a close-up of one flower or one leaf, in daylight. Two photos of different parts, such as a flower and a leaf, help a lot.</p><button class="btn sec" data-again>Take another photo</button></div>`;
+   cands.map((c,i)=>`<div class="card"><div class="cand-head"><div><h2 class="h3" style="margin:0">${esc(c.title)}</h2><div class="sci">${esc(c.sci)}</div></div><span class="chip ${conf(c.score)[1]}">${Math.round(c.score*100)}%</span></div>${refPhotos(c)||'<p class="muted">No example photos for this one.</p>'}<button class="btn gold" data-pick="${i}">This one</button></div>`).join('')+
+   `<div class="card"><h2 class="h3">None of these?</h2><p>Try again with a close-up of one flower or one leaf, in daylight. Two photos of different parts, such as a flower and a leaf, help a lot.</p><button class="btn sec" data-again>Take another photo</button></div>`;
 }
 function showPlant(i,picked){
   const c=cands[i],h=health(),[cl,cc]=conf(c.score);
@@ -458,8 +463,8 @@ function showPlant(i,picked){
     ${c.score<.2?`<p class="muted">Not sure about this one. A photo of a flower or a single leaf would help.</p>`:''}
     <div class="row" style="margin-top:10px">${cands.length>1?`<button class="btn sec small" data-choose>Not right? See the other matches</button>`:''}${navigator.share?`<button class="btn sec small" data-share>Share this</button>`:''}</div>
   </div>`+h.html+
-  `<div class="card"><h3>How to look after it</h3>${careHTML(c.care)}${linksHTML(c.title,c.sci)}</div>
-  <div class="card"><h3>Save to My plants</h3><p class="muted">Where does this one live?</p>
+  `<div class="card"><h2 class="h3">How to look after it</h2>${careHTML(c.care)}${linksHTML(c.title,c.sci)}</div>
+  <div class="card"><h2 class="h3">Save to My plants</h2><p class="muted">Where does this one live?</p>
     <div class="row"><button class="btn sec" data-save="in">Indoors</button><button class="btn sec" data-save="out">In the garden</button></div></div>`;
   $('#out').innerHTML=html;
   lastShare={title:c.title,sci:c.sci,summary:h.summary.replace(/<[^>]+>/g,'')};
@@ -489,7 +494,7 @@ $('#q').oninput=()=>{
 $('#hits').onclick=e=>{const b=e.target.closest('button');if(b)openCare(b.dataset.g,null,null,true)};
 
 /* ---------- sheet ---------- */
-function openSheet(html){$('#sheetBody').innerHTML=html+`<button class="btn sec" style="margin-top:16px" data-close>Close</button>`;$('#sheet').classList.add('on');document.body.style.overflow='hidden'}
+function openSheet(html){$('#sheetBody').innerHTML=html+`<button class="btn sec" style="margin-top:16px" data-close>Close</button>`;const hd=$('#sheetBody h2');$('#sheet').setAttribute('aria-label',hd?hd.textContent:'Details');$('#sheet').classList.add('on');document.body.style.overflow='hidden'}
 function closeSheet(){if(canSpeak)speechSynthesis.cancel();$('#sheet').classList.remove('on');document.body.style.overflow=''}
 $('#sheet').onclick=e=>{
   if(e.target===$('#sheet')||e.target.dataset.close!=null)closeSheet();
@@ -500,7 +505,7 @@ function openCare(genus,family,name,canAdd,species){
   const c=careFor(genus,family,species);
   const title=name||(c?c.name:genus);
   openSheet(`<h2>${esc(title)}</h2><div class="sci">${esc(species||genus||'')}</div>${careHTML(c)}${linksHTML(title,genus)}
-    ${canAdd&&c?`<h3 style="margin-top:18px">Save to My plants</h3><div class="row"><button class="btn sec" data-add="in" data-g="${esc(genus)}">Indoors</button><button class="btn sec" data-add="out" data-g="${esc(genus)}">In the garden</button></div>`:''}`);
+    ${canAdd&&c?`<h2 class="h3" style="margin-top:18px">Save to My plants</h2><div class="row"><button class="btn sec" data-add="in" data-g="${esc(genus)}">Indoors</button><button class="btn sec" data-add="out" data-g="${esc(genus)}">In the garden</button></div>`:''}`);
 }
 
 /* ---------- share, read aloud, recent ---------- */
@@ -528,7 +533,7 @@ let recent=[];
 function addRecent(r){recent=[r].concat(recent.filter(x=>x.sci!==r.sci)).slice(0,10);idb.set('recent',recent).catch(()=>{});drawRecent()}
 function drawRecent(){
   if(!recent.length){$('#recent').innerHTML='';return}
-  $('#recent').innerHTML=`<div class="card"><h3>Recently identified</h3>`+recent.map((r,i)=>`<div class="recent-row">${r.thumb?`<img src="${r.thumb}" alt="">`:`<div class="ph"></div>`}
+  $('#recent').innerHTML=`<div class="card"><h2 class="h3">Recently identified</h2>`+recent.map((r,i)=>`<div class="recent-row">${r.thumb?`<img src="${r.thumb}" alt="">`:`<div class="ph"></div>`}
     <div><b>${esc(r.name)}</b><div class="muted">${new Date(r.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>
     <div class="acts"><button class="btn sec small" data-rc="${i}">Care</button><button class="btn sec small" data-rs="${i}">Save to My plants</button></div></div>`).join('')+`</div>`;
 }
@@ -572,7 +577,7 @@ function drawPlants(){
     else{const left=dueIn(p);st=left<=0?`<span class="due">Check it today: water if the compost is dry.</span>`:`Next check in ${left} day${left===1?'':'s'}.`}
     return`<div class="card plant">
       ${p.thumb?`<img src="${p.thumb}" alt="Care for ${esc(p.name)}" data-c="${p.id}">`:`<div class="ph"></div>`}
-      <div><h3 style="margin:0">${esc(p.name)}</h3><div class="sci" style="margin:0">${esc(p.sci||'')}${p.sci?', ':''}${p.where==='in'?'indoors':'garden'}</div>
+      <div><h2 class="h3" style="margin:0">${esc(p.name)}</h2><div class="sci" style="margin:0">${esc(p.sci||'')}${p.sci?', ':''}${p.where==='in'?'indoors':'garden'}</div>
       <div class="muted">${p.watered?'Watered '+ago(p.watered)+'. ':''}${st}</div>
       ${p.notes?`<div class="note">${esc(p.notes)}</div>`:''}</div>
       <div class="acts"><button class="btn gold small" data-w="${p.id}">Watered today</button><button class="btn sec small" data-c="${p.id}">Care</button><button class="btn sec small" data-e="${p.id}">Edit or notes</button></div>
@@ -591,6 +596,9 @@ function openEdit(p){
     <label class="field" for="eName">Name</label><input type="text" id="eName" value="${esc(p.name)}">
     <span class="field">Where it lives</span><div class="seg" id="eWhere"><button data-v="in" class="${p.where==='in'?'on':''}">Indoors</button><button data-v="out" class="${p.where==='out'?'on':''}">Garden</button></div>
     ${(p.log||[]).length?`<span class="field">Watered on</span><p style="margin:0">${(p.log||[]).slice().reverse().map(t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})).join(', ')}</p>`:''}
+    <span class="field">Photo diary</span>
+    ${(p.photos||[]).length?`<div class="diary">${p.photos.slice().reverse().map(ph=>`<figure><img src="${ph.thumb}" alt="${esc(p.name)} on ${new Date(ph.t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}"><figcaption>${new Date(ph.t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</figcaption></figure>`).join('')}</div>`:'<p class="muted" style="margin:0">Add a photo now and then to see how it grows.</p>'}
+    <button class="btn sec small" style="margin-top:8px" data-diary="${p.id}">Add a photo to the diary</button>
     <label class="field" for="eNotes">Notes</label><textarea id="eNotes" rows="4" placeholder="e.g. bought May 2026, repotted, flowers late">${esc(p.notes||'')}</textarea>
     <button class="btn gold" style="margin-top:14px" data-esave="${p.id}">Save changes</button>
     ${iv?`<button class="btn sec" style="margin-top:10px" data-ics="${p.id}">Add a watering reminder to my calendar</button>`:''}
@@ -601,10 +609,21 @@ $('#sheetBody').addEventListener('click',e=>{
   if(t.parentElement&&t.parentElement.id==='eWhere'){[...t.parentElement.children].forEach(b=>b.classList.toggle('on',b===t));return}
   if(t.dataset.esave){const p=findP(t.dataset.esave);p.name=$('#eName').value.trim()||p.name;const w=$('#eWhere .on');if(w)p.where=w.dataset.v;p.notes=$('#eNotes').value.trim();savePlants();closeSheet();drawPlants();toast('Saved.')}
   if(t.dataset.ics)calendarReminder(findP(t.dataset.ics));
+  if(t.dataset.diary){diaryFor=t.dataset.diary;$('#diaryFile').click()}
   if(t.dataset.r){const p=findP(t.dataset.r);openSheet(`<h2>Remove ${esc(p.name)}?</h2><p>This takes it off your list, including its notes.</p><button class="btn gold" data-del="${p.id}">Yes, remove it</button>`)}
   if(t.dataset.del){plants=plants.filter(p=>String(p.id)!==String(t.dataset.del));savePlants();closeSheet();drawPlants();toast('Removed.')}
 });
 $('#plantFilter').onclick=e=>{const f=e.target.dataset.f;if(!f)return;pf=f;[...$('#plantFilter').children].forEach(b=>b.classList.toggle('on',b===e.target));drawPlants()};
+
+let diaryFor=null;
+$('#diaryFile').onchange=async()=>{
+  const f=$('#diaryFile').files[0];$('#diaryFile').value='';const p=diaryFor&&findP(diaryFor);if(!f||!p)return;
+  try{const img=await loadImg(f),w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,320/Math.min(w,h)),c=document.createElement('canvas');
+    c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    p.photos=(p.photos||[]).concat({t:Date.now(),thumb:c.toDataURL('image/jpeg',.75)}).slice(-12);
+    await savePlants();openEdit(p);toast('Photo added to the diary.')}
+  catch(e){toast('That photo couldn’t be opened. Try another one.')}
+};
 
 /* ---------- calendar reminders ---------- */
 function calendarReminder(p){
@@ -720,7 +739,7 @@ $('#restoreFile').onchange=async()=>{
   const f=$('#restoreFile').files[0];$('#restoreFile').value='';if(!f)return;
   try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.plants;if(!Array.isArray(list)||list.some(p=>!p||typeof p.name!=='string'))throw 0;
     pendingRestore=list.map(p=>({id:p.id||Date.now()+Math.random(),name:String(p.name),sci:String(p.sci||''),genus:String(p.genus||''),family:String(p.family||''),
-      thumb:typeof p.thumb==='string'&&p.thumb.startsWith('data:image/')?p.thumb:null,where:p.where==='in'?'in':'out',added:+p.added||Date.now(),watered:+p.watered||null,notes:String(p.notes||''),log:Array.isArray(p.log)?p.log.filter(x=>typeof x==='number').slice(-12):[]}));
+      thumb:typeof p.thumb==='string'&&p.thumb.startsWith('data:image/')?p.thumb:null,where:p.where==='in'?'in':'out',added:+p.added||Date.now(),watered:+p.watered||null,notes:String(p.notes||''),log:Array.isArray(p.log)?p.log.filter(x=>typeof x==='number').slice(-12):[],photos:Array.isArray(p.photos)?p.photos.filter(x=>x&&typeof x.thumb==='string'&&x.thumb.startsWith('data:image/')).map(x=>({t:+x.t||Date.now(),thumb:x.thumb})).slice(-12):[]}));
     openSheet(`<h2>Restore this backup?</h2><p>It has <b>${pendingRestore.length}</b> plant${pendingRestore.length===1?'':'s'}. It will replace the ${plants.length} plant${plants.length===1?'':'s'} on this phone now.</p><button class="btn gold" data-restore>Yes, restore it</button>`)}
   catch(e){toast('That file isn’t a Potting Shed backup. Choose a file whose name starts with potting-shed-backup.')}
 };
@@ -752,16 +771,40 @@ function wxAdvice(d){
   if(next>=5)out.push({w:0,t:`Rain is forecast over the next few days (about ${Math.round(next)} mm).`});
   return out;
 }
+// Find advice in a plant's care text that mentions this month (or this season) by name.
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const SEASONS=[['late winter',[0,1]],['early spring',[2]],['mid-spring',[3]],['late spring',[4]],['early summer',[5]],['midsummer',[6]],['mid-summer',[6]],['late summer',[7]],['early autumn',[8]],['late autumn',[10]],['spring',[2,3,4]],['summer',[5,6,7]],['autumn',[8,9,10]],['winter',[11,0,1]]];
+function monthsIn(t){
+  // Month names in the guide are capitalised, so "may" as in "it may die" is never read as May.
+  const set=new Set(),M=MON.map(m=>m[0].toUpperCase()+m.slice(1)),alt=M.join('|');
+  t.replace(new RegExp('\\b('+alt+')\\s+to\\s+('+alt+')\\b','g'),(x,a,b)=>{let i=M.indexOf(a);const j=M.indexOf(b);for(let k=0;k<12;k++){set.add(i);if(i===j)break;i=(i+1)%12}return x});
+  M.forEach((m,i)=>{if(new RegExp('\\b'+m+'\\b').test(t))set.add(i)});
+  // Seasons count only when used as a time ("in spring", "each summer"), not as a description ("spring-flowering").
+  let rest=t.toLowerCase();for(const [k,ms] of SEASONS){const re=new RegExp('\\b(in|each|every|over|during|through|until|by|from|before|after|or|and|to) (the )?'+k+'\\b(?!-)','g');if(re.test(rest)){ms.forEach(x=>set.add(x));rest=rest.replace(re,' ')}}
+  return set;
+}
+function jobsNow(){
+  const m=new Date().getMonth(),out=[],seen=new Set();
+  for(const p of plants){
+    const c=careFor(p.genus,p.family,p.sci);if(!c||seen.has(c.name+p.where))continue;
+    const all=[c.prune,c.tip,c.water].join(' ').split(/(?<=\.)\s+/).filter(x=>x&&monthsIn(x).has(m));
+    const named=all.filter(x=>new RegExp('\\b'+MON[m][0].toUpperCase()+MON[m].slice(1)+'\\b').test(x)), sents=named.concat(all.filter(x=>!named.includes(x)));
+    if(sents.length){seen.add(c.name+p.where);out.push({name:p.name,text:sents.slice(0,2).join(' ')})}
+  }
+  return out.slice(0,6);
+}
 let lastAdv=[];
 function drawToday(){
   const due=plants.filter(p=>interval(p)&&dueIn(p)<=0);
   const warn=lastAdv.filter(a=>a.w),rain=lastAdv.find(a=>!a.w&&/rain/i.test(a.t));
   const wx=warn.concat(warn.length?[]:rain?[rain]:[]);
   if(!plants.length&&!wx.length){$('#today').innerHTML='';return}
-  let h=`<div class="card"><h3>Today</h3>`;
+  let h=`<div class="card"><h2 class="h3">Today</h2>`;
   if(wx.length)h+=`<ul class="wx">${wx.map(a=>`<li class="${a.w?'warn':''}">${esc(a.t)}</li>`).join('')}</ul>`;
   if(due.length)h+=`<p style="margin:12px 0 4px">Check ${due.length===1?'this one':'these'} for water:</p>`+due.map(p=>`<div class="today-row">${p.thumb?`<img src="${p.thumb}" alt="">`:`<div class="ph"></div>`}<b>${esc(p.name)}</b><button class="btn gold small" data-tw="${p.id}">Watered today</button></div>`).join('');
   else if(plants.length)h+=`<p class="muted" style="margin:10px 0 0">None of your plants need checking today.</p>`;
+  const jobs=jobsNow();
+  if(jobs.length)h+=`<p style="margin:14px 0 0"><b>This month for your plants</b></p><ul class="jobs">${jobs.map(j=>`<li><b>${esc(j.name)}:</b> ${esc(j.text)}</li>`).join('')}</ul>`;
   $('#today').innerHTML=h+`</div>`;
 }
 $('#today').onclick=e=>{const t=e.target.closest('[data-tw]');if(t)logWatered(findP(t.dataset.tw))};
